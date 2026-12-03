@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Google Chromen — Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0a0910;
+      --card: #141120;
+      --card-2: #1d182f;
+      --border: #332654;
+      --text: #f7f3ff;
+      --muted: #b8a5e8;
+      --purple: #a842f5;
+      --pink: #ff5cc8;
+      --ok: #38d996;
+    }
+    * { box-sizing: border-box; font-family: "Segoe UI", system-ui, sans-serif; }
+    body {
+      margin: 0;
+      padding: 12px;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 28px;
+    }
+    .header {
+      background: linear-gradient(135deg, #1d1436, #2e143b);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .title { font-size: 17px; font-weight: 700; margin: 0; color: #fff; }
+    .sub { font-size: 11px; color: var(--muted); margin: 2px 0 0; }
+    .badge {
+      font-size: 11px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(255, 92, 200, 0.16);
+      border: 1px solid var(--pink);
+      color: #ffc2eb;
+      white-space: nowrap;
+    }
+    .badge.live {
+      background: rgba(56, 217, 150, 0.16);
+      border-color: var(--ok);
+      color: #a6f7d5;
+    }
+    .section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .sec-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--pink);
+      margin: 0 0 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    button {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:active {
+      background: var(--purple);
+      border-color: var(--pink);
+    }
+    .primary {
+      background: linear-gradient(90deg, #9d3be0, #d938a8);
+      border: none;
+      color: #fff;
+    }
+    .danger {
+      background: linear-gradient(90deg, #7a1c4b, #c92a54);
+      border: none;
+      color: #fff;
+    }
+    .row { display: flex; gap: 8px; margin-top: 8px; }
+    input, select {
+      flex: 1;
+      min-width: 0;
+      background: #0e0c16;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--pink); }
+    .touchpad {
+      height: 140px;
+      border-radius: 12px;
+      background: radial-gradient(circle at center, #201936, #100d1a);
+      border: 1px dashed #6949a8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 12px;
+      touch-action: none;
+      user-select: none;
+    }
+    .screen-box {
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #0d0b14;
+      min-height: 150px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      margin-top: 8px;
+    }
+    .screen-box img {
+      max-width: 100%;
+      max-height: 260px;
+      border-radius: 8px;
+      display: none;
+    }
+    .output-box {
+      margin-top: 8px;
+      background: #0e0c16;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      color: #e6dcff;
+      white-space: pre-wrap;
+      word-break: break-word;
+      display: none;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+    .status {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+      min-height: 18px;
+    }
+    .hint {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 6px;
+      line-height: 1.35;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <p class="title">Google Chromen</p>
+      <p class="sub">Не закрывается при нажатии • Прямой мост + просмотр экрана</p>
+    </div>
+    <span class="badge" id="bridgeBadge">Мост: оффлайн</span>
+  </div>
+
+  <div class="section">
+    <p class="sec-title">Подключение к ПК (без закрытия Mini App)</p>
+    <div class="row" style="margin-top:0;">
+      <input id="bridgeUrl" type="text" placeholder="URL моста ПК, напр. https://xxxx.ngrok-free.app или http://127.0.0.1:8765" />
+      <button class="primary" onclick="saveBridgeUrl()">Сохранить</button>
+    </div>
+    <div class="grid-2" style="margin-top:8px;">
+      <button onclick="checkBridge()">🔌 Проверить связь</button>
+      <button onclick="sendViaTelegramData()">💬 Отправить через бота (закроет)</button>
+    </div>
+    <p class="hint">
+      Через <b>Мост ПК</b> команды выполняются мгновенно и окно <b>не закрывается</b>. Если мост не указан или недоступен, можно отправить команду через Telegram WebApp (Telegram при этом закроет окно).
+    </p>
+  </div>
+
+  <div class="section">
+    <p class="sec-title">📺 Просмотр экрана</p>
+    <div class="row" style="margin-top:0;">
+      <select id="fpsSelect">
+        <option value="800">~1.2 FPS (800 мс)</option>
+        <option value="500" selected>~2 FPS (500 мс)</option>
+        <option value="300">~3.3 FPS (300 мс)</option>
+        <option value="1500">~0.7 FPS (1500 мс)</option>
+      </select>
+      <select id="widthSelect">
+        <option value="960">960 px</option>
+        <option value="1280" selected>1280 px</option>
+        <option value="1600">1600 px</option>
+      </select>
+    </div>
+    <div class="grid-2" style="margin-top:8px;">
+      <button class="primary" onclick="fetchSingleFrame()">🖼 Обновить кадр</button>
+      <button id="streamBtn" onclick="toggleLiveStream()">▶ Авто-поток экрана</button>
+    </div>
+    <div class="screen-box">
+      <img id="liveScreenImg" alt="Экран ПК" />
+      <span id="screenPlaceholder" style="font-size:12px; color:var(--muted); text-align:center;">
+        Укажи URL моста ПК выше и нажми «Обновить кадр» или «Авто-поток экрана»
+      </span>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="sec-title">📸 Скрин, камера и записи</p>
+    <div class="grid-2">
+      <button onclick="execAction('screen')">📸 Скрин в чат</button>
+      <button onclick="execAction('cam')">📷 Фото с камеры</button>
+      <button onclick="execAction('keep_awake')">☕ Анти-сон вкл/выкл</button>
+      <button class="danger" onclick="execAction('panic')">🛡 Паника / Я отошёл</button>
+    </div>
+    <div class="row">
+      <input id="recSec" type="number" min="1" max="120" value="8" placeholder="Сек" style="max-width:76px;" />
+      <button onclick="execRec('rec_screen')">🎥 Экран</button>
+      <button onclick="execRec('rec_mic')">🎙 Микро</button>
+      <button onclick="execRec('rec_cam')">📹 Камера</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="sec-title">🌀 Фризы и таймер</p>
+    <div class="row" style="margin-top:0;">
+      <input id="freezeSec" type="number" min="1" max="120" value="10" placeholder="Сек фризов" />
+      <button class="danger" onclick="execFreezes()">🌀 Запустить фризы</button>
+    </div>
+    <div class="row">
+      <input id="timerSec" type="number" min="1" max="86400" value="60" placeholder="Сек" style="max-width:86px;" />
+      <select id="timerAct">
+        <option value="lock">lock (блок)</option>
+        <option value="mute">mute (звук 0%)</option>
+        <option value="vol_0">vol_0</option>
+        <option value="reboot">reboot</option>
+        <option value="off">off (выкл)</option>
+      </select>
+      <button onclick="execTimer()">⏰ Старт</button>
+      <button onclick="execAction('timer_cancel')">✖</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="sec-title">🔊 Звук, пресеты и TTS</p>
+    <div class="grid-3">
+      <button onclick="execAction('sound_siren')">🚨 Сирена</button>
+      <button onclick="execAction('sound_error')">💥 Ошибка Win</button>
+      <button onclick="execAction('sound_notif')">🔔 Уведомление</button>
+    </div>
+    <div class="row">
+      <input id="volInput" type="number" min="0" max="100" value="50" placeholder="0..100" style="max-width:84px;" />
+      <button onclick="execVolume()">🔊 Громкость</button>
+      <button onclick="execAction('beep')">🔔 Сигнал</button>
+      <button onclick="execAction('audio_list')">🎧 Устройства</button>
+    </div>
+    <div class="row">
+      <input id="sayInput" type="text" placeholder="Озвучить текст голосом на ПК..." />
+      <button class="primary" onclick="execSay()">🗣 Озвучить</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="sec-title">🖱 Тачпад, клавиши и медиа</p>
+    <div class="touchpad" id="pad">Проведи пальцем для сдвига курсора</div>
+    <div class="grid-4" style="margin-top:8px;">
+      <button onclick="execAction('click')">ЛКМ</button>
+      <button onclick="execAction('right_click')">ПКМ</button>
+      <button onclick="execAction('double_click')">2×КМ</button>
+      <button onclick="execAction('alt+tab')">Alt+Tab</button>
+    </div>
+    <div class="grid-4" style="margin-top:6px;">
+      <button onclick="execAction('enter')">Enter</button>
+      <button onclick="execAction('space')">Space</button>
+      <button onclick="execAction('esc')">Esc</button>
+      <button onclick="execAction('close_tab')">✖ Вкладка</button>
+    </div>
+    <div class="grid-4" style="margin-top:6px;">
+      <button onclick="execAction('scroll_up')">↑ Вверх</button>
+      <button onclick="execAction('scroll_down')">↓ Вниз</button>
+      <button onclick="execAction('zoom_in')">🔍 +</button>
+      <button onclick="execAction('zoom_out')">🔎 -</button>
+    </div>
+    <div class="grid-4" style="margin-top:6px;">
+      <button onclick="execAction('play_pause')">⏯ Пауза</button>
+      <button onclick="execAction('next_track')">⏭ След</button>
+      <button onclick="execAction('prev_track')">⏮ Пред</button>
+      <button onclick="execAction('mute')">🔇 Mute</button>
+    </div>
+    <div class="row">
+      <input id="typeInput" type="text" placeholder="Напечатать текст на клавиатуре ПК..." />
+      <button onclick="execType()">⌨️ Ввод</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="sec-title">🪟 Окна, сайты и фейк-ошибка</p>
+    <div class="grid-2">
+      <button onclick="execAction('min_all')">🔽 Свернуть все</button>
+      <button onclick="execAction('win_list')">📋 Список окон</button>
+      <button onclick="execOpenTarget('https://youtube.com')">▶ YouTube</button>
+      <button onclick="execOpenTarget('code')">💻 VS Code</button>
+    </div>
+    <div class="row">
+      <input id="siteInput" type="text" placeholder="URL или программа (напр. https://google.com или notepad)" />
+      <button onclick="execSite()">🌐 Открыть</button>
+    </div>
+    <div class="row">
+      <input id="winTarget" type="text" placeholder="Заголовок окна (напр. Chrome, Discord)" />
+      <button onclick="execWinAction('focus')">🎯 Фокус</button>
+      <button onclick="execWinAction('min')">🔽 Св.</button>
+      <button onclick="execWinAction('close')">✖ Закр.</button>
+    </div>
+    <div class="row">
+      <input id="errTitle" type="text" value="System Error" placeholder="Заголовок" style="max-width:115px;" />
+      <input id="errText" type="text" value="Critical failure detected!" placeholder="Текст ошибки" />
+      <button onclick="execFakeError()">⚠️ Ошибка</button>
+    </div>
+    <div class="row">
+      <input id="blockSec" type="number" min="1" max="120" value="10" placeholder="Сек" style="max-width:80px;" />
+      <button class="danger" onclick="execBlockInput()">🔒 Блок мыши/клавы</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="sec-title">📋 Буфер обмена и поиск файлов</p>
+    <div class="grid-2">
+      <button onclick="execAction('clip_get')">📋 Прочитать буфер</button>
+      <button onclick="execClipSet()">✍ Записать в буфер</button>
+    </div>
+    <div class="row">
+      <input id="clipText" type="text" placeholder="Текст для записи в буфер обмена ПК..." />
+    </div>
+    <div class="row">
+      <input id="findQuery" type="text" placeholder="Поиск файла в Downloads / Desktop..." />
+      <button onclick="execFindFile()">🔎 Найти</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="sec-title">🔌 Питание ПК</p>
+    <div class="grid-3">
+      <button onclick="execAction('lock')">🔒 Блок</button>
+      <button onclick="execAction('reboot')">🔄 Ребут</button>
+      <button class="danger" onclick="execAction('off')">🛑 Выкл</button>
+    </div>
+  </div>
+
+  <div class="output-box" id="outputBox"></div>
+  <div class="status" id="statusText">Готово.</div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const STORAGE_KEY = "google_chromen_bridge_url_v1";
+    const bridgeInput = document.getElementById("bridgeUrl");
+    const badge = document.getElementById("bridgeBadge");
+    const outBox = document.getElementById("outputBox");
+    let lastPayload = { action: "beep" };
+    let streamTimer = null;
+
+    function getBridgeBase() {
+      return (bridgeInput.value || "").trim().replace(/\/+$/, "");
+    }
+
+    function setStatus(msg) {
+      document.getElementById("statusText").textContent = msg;
+    }
+
+    function showOutput(txt) {
+      if (!txt) return;
+      outBox.style.display = "block";
+      outBox.textContent = txt;
+    }
+
+    function saveBridgeUrl() {
+      const val = getBridgeBase();
+      try { localStorage.setItem(STORAGE_KEY, val); } catch (_) {}
+      setStatus(val ? ("Сохранён URL моста: " + val) : "URL моста очищен.");
+      if (val) checkBridge();
+    }
+
+    async function checkBridge() {
+      const base = getBridgeBase();
+      if (!base) {
+        badge.textContent = "Мост: не задан";
+        badge.classList.remove("live");
+        return false;
+      }
+      try {
+        const res = await fetch(base + "/health", { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const info = await res.json();
+        badge.textContent = "ПК: " + (info.pc_label || "онлайн");
+        badge.classList.add("live");
+        setStatus("Связь с мостом ПК установлена (" + (info.pc_label || base) + "). Окно не закроется.");
+        return true;
+      } catch (e) {
+        badge.textContent = "Мост: оффлайн";
+        badge.classList.remove("live");
+        setStatus("Мост недоступен (" + e.message + "). Проверь URL/туннель или используй отправку через бота.");
+        return false;
+      }
+    }
+
+    async function execPayload(obj) {
+      lastPayload = obj;
+      const base = getBridgeBase();
+      if (!base) {
+        setStatus("Укажи URL моста ПК выше (или нажми «Отправить через бота»).");
+        return;
+      }
+      try {
+        const res = await fetch(base + "/cmd", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(obj),
+        });
+        const data = await res.json();
+        badge.textContent = "ПК: " + (data.pc_label || "онлайн");
+        badge.classList.add("live");
+        const reply = data.message || "Команда выполнена.";
+        setStatus(reply);
+        if (reply.includes("\n") || reply.length > 110) {
+          showOutput(reply);
+        }
+      } catch (e) {
+        badge.textContent = "Мост: ошибка";
+        badge.classList.remove("live");
+        setStatus("Ошибка выполнения через мост: " + e.message);
+      }
+    }
+
+    function sendViaTelegramData() {
+      const raw = JSON.stringify(lastPayload);
+      if (tg && typeof tg.sendData === "function") {
+        tg.sendData(raw);
+      } else {
+        setStatus("Telegram WebApp недоступен в этом браузере. Payload: " + raw);
+      }
+    }
+
+    function execAction(action) {
+      execPayload({ action });
+    }
+
+    function execRec(action) {
+      const sec = parseInt(document.getElementById("recSec").value || "8", 10);
+      execPayload({ action, seconds: sec });
+    }
+
+    function execFreezes() {
+      const sec = parseInt(document.getElementById("freezeSec").value || "10", 10);
+      execPayload({ action: "freezes", seconds: sec });
+    }
+
+    function execTimer() {
+      const sec = parseInt(document.getElementById("timerSec").value || "60", 10);
+      const timerAction = document.getElementById("timerAct").value;
+      execPayload({ action: "timer_set", seconds: sec, timer_action: timerAction });
+    }
+
+    function execVolume() {
+      const val = parseInt(document.getElementById("volInput").value || "50", 10);
+      execPayload({ action: "volume", value: val });
+    }
+
+    function execSay() {
+      const text = (document.getElementById("sayInput").value || "").trim();
+      if (!text) return setStatus("Введите фразу для озвучки.");
+      execPayload({ action: "say", text });
+    }
+
+    function execType() {
+      const text = document.getElementById("typeInput").value || "";
+      if (!text) return setStatus("Введите текст для печати.");
+      execPayload({ action: "type", text });
+    }
+
+    function execOpenTarget(target) {
+      execPayload({ action: "open_shortcut", target });
+    }
+
+    function execSite() {
+      const target = (document.getElementById("siteInput").value || "").trim();
+      if (!target) return setStatus("Введите URL или команду запуска.");
+      execPayload({ action: "open_shortcut", target });
+    }
+
+    function execWinAction(mode) {
+      const target = (document.getElementById("winTarget").value || "").trim();
+      if (!target) return setStatus("Введите часть заголовка окна.");
+      execPayload({ action: "win_action", mode, target });
+    }
+
+    function execFakeError() {
+      const title = (document.getElementById("errTitle").value || "Error").trim();
+      const text = (document.getElementById("errText").value || "System Error").trim();
+      execPayload({ action: "fake_error", title, text });
+    }
+
+    function execBlockInput() {
+      const seconds = parseInt(document.getElementById("blockSec").value || "10", 10);
+      execPayload({ action: "block_input", seconds });
+    }
+
+    function execClipSet() {
+      const text = document.getElementById("clipText").value || "";
+      execPayload({ action: "clip_set", text });
+    }
+
+    function execFindFile() {
+      const query = (document.getElementById("findQuery").value || "").trim();
+      if (!query) return setStatus("Введите имя файла для поиска.");
+      execPayload({ action: "find_file", query });
+    }
+
+    async function fetchSingleFrame() {
+      const base = getBridgeBase();
+      if (!base) {
+        setStatus("Сначала укажи URL моста ПК для просмотра экрана.");
+        return;
+      }
+      const w = parseInt(document.getElementById("widthSelect").value || "1280", 10);
+      const url = `${base}/frame.jpg?w=${w}&q=65&t=${Date.now()}`;
+      try {
+        const resp = await fetch(url, { cache: "no-store" });
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        const blob = await resp.blob();
+        const objUrl = URL.createObjectURL(blob);
+        const img = document.getElementById("liveScreenImg");
+        const ph = document.getElementById("screenPlaceholder");
+        const prev = img.dataset.blobUrl;
+        img.src = objUrl;
+        img.dataset.blobUrl = objUrl;
+        img.style.display = "block";
+        ph.style.display = "none";
+        if (prev) {
+          setTimeout(() => URL.revokeObjectURL(prev), 1000);
+        }
+        setStatus("Кадр экрана обновлён (" + new Date().toLocaleTimeString() + ").");
+      } catch (e) {
+        setStatus("Не удалось получить кадр экрана: " + e.message);
+      }
+    }
+
+    function toggleLiveStream() {
+      const btn = document.getElementById("streamBtn");
+      if (streamTimer) {
+        clearInterval(streamTimer);
+        streamTimer = null;
+        btn.textContent = "▶ Авто-поток экрана";
+        setStatus("Авто-поток экрана остановлен.");
+        return;
+      }
+      const base = getBridgeBase();
+      if (!base) {
+        setStatus("Сначала укажи URL моста ПК.");
+        return;
+      }
+      const delay = parseInt(document.getElementById("fpsSelect").value || "500", 10);
+      btn.textContent = "⏹ Стоп поток";
+      setStatus("Авто-поток экрана запущен.");
+      fetchSingleFrame();
+      let busy = false;
+      streamTimer = setInterval(async () => {
+        if (busy) return;
+        busy = true;
+        try {
+          await fetchSingleFrame();
+        } finally {
+          busy = false;
+        }
+      }, delay);
+    }
+
+    const pad = document.getElementById("pad");
+    let lastX = null, lastY = null, accDx = 0, accDy = 0, lastSent = 0;
+
+    pad.addEventListener("pointerdown", (e) => {
+      lastX = e.clientX;
+      lastY = e.clientY;
+      pad.setPointerCapture(e.pointerId);
+    });
+
+    pad.addEventListener("pointermove", (e) => {
+      if (lastX === null || lastY === null) return;
+      const dx = Math.round((e.clientX - lastX) * 1.6);
+      const dy = Math.round((e.clientY - lastY) * 1.6);
+      lastX = e.clientX;
+      lastY = e.clientY;
+      accDx += dx;
+      accDy += dy;
+
+      const now = Date.now();
+      if ((Math.abs(accDx) >= 8 || Math.abs(accDy) >= 8) && now - lastSent > 65) {
+        lastSent = now;
+        const sendX = accDx;
+        const sendY = accDy;
+        accDx = 0;
+        accDy = 0;
+        execPayload({ action: "move", dx: sendX, dy: sendY });
+      }
+    });
+
+    pad.addEventListener("pointerup", () => {
+      lastX = null;
+      lastY = null;
+    });
+
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY) || "";
+      if (saved) {
+        bridgeInput.value = saved;
+        checkBridge();
+      }
+    } catch (_) {}
+  </script>
+</body>
+</html>
