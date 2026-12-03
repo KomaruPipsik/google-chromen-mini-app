@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Google Chromen — Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0a0910;
+      --card: #141120;
+      --card-2: #1d182f;
+      --border: #332654;
+      --text: #f7f3ff;
+      --muted: #b8a5e8;
+      --purple: #a842f5;
+      --pink: #ff5cc8;
+    }
+    * { box-sizing: border-box; font-family: "Segoe UI", system-ui, sans-serif; }
+    body {
+      margin: 0;
+      padding: 12px;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .header {
+      background: linear-gradient(135deg, #1d1436, #2e143b);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .title { font-size: 17px; font-weight: 700; margin: 0; color: #fff; }
+    .sub { font-size: 11px; color: var(--muted); margin: 2px 0 0; }
+    .badge {
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(255, 92, 200, 0.16);
+      border: 1px solid var(--pink);
+      color: #ffc2eb;
+    }
+    .section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .sec-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--pink);
+      margin: 0 0 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    button {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:active {
+      background: var(--purple);
+      border-color: var(--pink);
+    }
+    .primary {
+      background: linear-gradient(90deg, #9d3be0, #d938a8);
+      border: none;
+      color: #fff;
+    }
+    .danger {
+      background: linear-gradient(90deg, #7a1c4b, #c92a54);
+      border: none;
+      color: #fff;
+    }
+    .row { display: flex; gap: 8px; margin-top: 8px; }
+    input {
+      flex: 1;
+      background: #0e0c16;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+    input:focus { border-color: var(--pink); }
+    .touchpad {
+      height: 145px;
+      border-radius: 12px;
+      background: radial-gradient(circle at center, #201936, #100d1a);
+      border: 1px dashed #6949a8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 12px;
+      touch-action: none;
+      user-select: none;
+    }
+    .screen-box {
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #0d0b14;
+      min-height: 130px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+    }
+    .screen-box img {
+      max-width: 100%;
+      border-radius: 8px;
+      display: none;
+    }
+    .status {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+      min-height: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <p class="title">Google Chromen</p>
+      <p class="sub">Mini App пульт управления ПК</p>
+    </div>
+    <span class="badge" id="connBadge">TMA</span>
+  </div>
+
+  <div class="section">
+    <p class="sec-title">Быстрые действия и сценарии</p>
+    <div class="grid-2">
+      <button onclick="sendCmd('screen')">📸 Скрин экрана</button>
+      <button onclick="sendCmd('cam')">📷 Фото с камеры</button>
+      <button onclick="sendCmd('keep_awake')">☕ Анти-сон вкл/выкл</button>
+      <button class="danger" onclick="sendCmd('panic')">🛡 Паника / Я отошёл</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="sec-title">Звуковые пресеты и TTS</p>
+    <div class="grid-3">
+      <button onclick="sendCmd('sound_siren')">🚨 Сирена</button>
+      <button onclick="sendCmd('sound_error')">💥 Ошибка Win</button>
+      <button onclick="sendCmd('sound_notif')">🔔 Уведомление</button>
+    </div>
+    <div class="row">
+      <input id="sayInput" type="text" placeholder="Озвучить фразу голосом на ПК..." />
+      <button class="primary" onclick="sendSay()">Озвучить</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="sec-title">Сенсорный тачпад</p>
+    <div class="touchpad" id="pad">Проведи пальцем для сдвига курсора</div>
+    <div class="grid-3" style="margin-top: 8px;">
+      <button onclick="sendCmd('click')">ЛКМ</button>
+      <button onclick="sendCmd('right_click')">ПКМ</button>
+      <button onclick="sendCmd('scroll_down')">Скролл ↓</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="sec-title">Избранные ярлыки</p>
+    <div class="grid-2">
+      <button onclick="sendOpen('https://youtube.com')">▶ YouTube</button>
+      <button onclick="sendOpen('code')">💻 VS Code</button>
+      <button onclick="sendOpen('steam')">🎮 Steam</button>
+      <button onclick="sendCmd('close_tab')">✖ Закрыть вкладку</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="sec-title">Просмотр экрана в Mini App</p>
+    <div class="row" style="margin-top:0; margin-bottom:8px;">
+      <input id="streamUrl" type="text" placeholder="URL потока кадров (опционально) или запрос кадра" />
+      <button class="primary" onclick="toggleStream()">Обновлять</button>
+    </div>
+    <div class="screen-box">
+      <img id="liveImg" alt="Экран ПК" />
+      <span id="streamHint" style="font-size:12px; color:var(--muted);">
+        Укажи URL источника кадров или запроси кадр через бота
+      </span>
+    </div>
+  </div>
+
+  <div class="status" id="statusText">Готово.</div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      document.getElementById("connBadge").textContent = "Telegram";
+    }
+
+    function setStatus(msg) {
+      document.getElementById("statusText").textContent = msg;
+    }
+
+    function sendPayload(obj) {
+      const raw = JSON.stringify(obj);
+      if (tg && typeof tg.sendData === "function") {
+        tg.sendData(raw);
+        setStatus("Отправлено: " + raw);
+      } else {
+        setStatus("Предпросмотр: " + raw);
+      }
+    }
+
+    function sendCmd(action) {
+      sendPayload({ action });
+    }
+
+    function sendOpen(target) {
+      sendPayload({ action: "open_shortcut", target });
+    }
+
+    function sendSay() {
+      const el = document.getElementById("sayInput");
+      const text = (el.value || "").trim();
+      if (!text) return setStatus("Введите фразу для озвучки.");
+      sendPayload({ action: "say", text });
+    }
+
+    const pad = document.getElementById("pad");
+    let lastX = null, lastY = null, accDx = 0, accDy = 0, lastSent = 0;
+
+    pad.addEventListener("pointerdown", (e) => {
+      lastX = e.clientX;
+      lastY = e.clientY;
+      pad.setPointerCapture(e.pointerId);
+    });
+
+    pad.addEventListener("pointermove", (e) => {
+      if (lastX === null || lastY === null) return;
+      const dx = Math.round((e.clientX - lastX) * 1.6);
+      const dy = Math.round((e.clientY - lastY) * 1.6);
+      lastX = e.clientX;
+      lastY = e.clientY;
+      accDx += dx;
+      accDy += dy;
+
+      const now = Date.now();
+      if ((Math.abs(accDx) >= 8 || Math.abs(accDy) >= 8) && now - lastSent > 70) {
+        lastSent = now;
+        const sendX = accDx;
+        const sendY = accDy;
+        accDx = 0;
+        accDy = 0;
+        sendPayload({ action: "move", dx: sendX, dy: sendY });
+      }
+    });
+
+    pad.addEventListener("pointerup", () => {
+      lastX = null;
+      lastY = null;
+    });
+
+    let streamTimer = null;
+    function toggleStream() {
+      const url = (document.getElementById("streamUrl").value || "").trim();
+      const img = document.getElementById("liveImg");
+      const hint = document.getElementById("streamHint");
+
+      if (streamTimer) {
+        clearInterval(streamTimer);
+        streamTimer = null;
+        setStatus("Обновление кадров внутри Mini App остановлено.");
+        return;
+      }
+
+      if (!url) {
+        sendPayload({ action: "screen" });
+        setStatus("Запрошен скриншот через бота.");
+        return;
+      }
+
+      hint.style.display = "none";
+      img.style.display = "block";
+      setStatus("Поток кадров запущен.");
+
+      const refreshFrame = () => {
+        const sep = url.includes("?") ? "&" : "?";
+        img.src = url + sep + "t=" + Date.now();
+      };
+      refreshFrame();
+      streamTimer = setInterval(refreshFrame, 900);
+    }
+  </script>
+</body>
+</html>
