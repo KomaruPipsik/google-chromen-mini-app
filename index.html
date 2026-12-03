@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Google Chromen Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0a0910;
+      --card: #151222;
+      --card-2: #1f1933;
+      --border: #362759;
+      --text: #f7f3ff;
+      --muted: #b8a5e8;
+      --purple: #a842f5;
+      --pink: #ff5cc8;
+      --ok: #38d996;
+      --err: #ff5c77;
+    }
+    * { box-sizing: border-box; font-family: "Segoe UI", system-ui, sans-serif; }
+    body { margin: 0; padding: 12px; background: var(--bg); color: var(--text); padding-bottom: 32px; }
+    .top {
+      background: linear-gradient(135deg, #1d1436, #311440);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .top h1 { margin: 0; font-size: 17px; }
+    .top p { margin: 2px 0 0; font-size: 11px; color: var(--muted); }
+    .pill {
+      font-size: 11px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--err);
+      background: rgba(255, 92, 119, 0.15);
+      color: #ffbac6;
+      white-space: nowrap;
+    }
+    .pill.online { border-color: var(--ok); background: rgba(56, 217, 150, 0.15); color: #a6f7d5; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--pink);
+      margin: 0 0 8px;
+    }
+    .row { display: flex; gap: 8px; margin-top: 8px; }
+    .row:first-child { margin-top: 0; }
+    .g2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .g4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    input, select {
+      flex: 1; min-width: 0; background: #0d0b14; color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font-size: 12px; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--pink); }
+    button {
+      background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 9px 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    button:active { background: var(--purple); border-color: var(--pink); }
+    .primary { background: linear-gradient(90deg, #9d3be0, #d938a8); border: none; color: #fff; }
+    .danger { background: linear-gradient(90deg, #7a1c4b, #c92a54); border: none; color: #fff; }
+    .pad {
+      height: 135px; border-radius: 12px; background: radial-gradient(circle at center, #22193b, #0f0c18);
+      border: 1px dashed #7250b8; display: flex; align-items: center; justify-content: center;
+      color: var(--muted); font-size: 12px; touch-action: none; user-select: none;
+    }
+    .screen {
+      margin-top: 8px; border-radius: 12px; border: 1px solid var(--border); background: #0c0a12;
+      min-height: 150px; padding: 8px; display: flex; align-items: center; justify-content: center;
+    }
+    .screen img { max-width: 100%; max-height: 260px; border-radius: 8px; display: none; }
+    .status { margin-top: 8px; font-size: 12px; color: var(--muted); min-height: 18px; word-break: break-word; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <div>
+      <h1>Google Chromen</h1>
+      <p>Не закрывается при нажатии • Экран по HTTPS</p>
+    </div>
+    <span class="pill" id="pcPill">ПК: оффлайн</span>
+  </div>
+
+  <div class="card">
+    <p class="label">Сервер моста (HTTPS)</p>
+    <div class="row">
+      <input id="serverUrl" type="text" placeholder="https://твой-сервер.up.railway.app" />
+      <button class="primary" onclick="saveServer()">Сохранить</button>
+    </div>
+    <div class="row">
+      <button onclick="checkStatus()">🔄 Проверить статус</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="label">📺 Просмотр экрана</p>
+    <div class="row">
+      <select id="fpsSel">
+        <option value="1">1 FPS</option>
+        <option value="2" selected>2 FPS</option>
+        <option value="3">3 FPS</option>
+      </select>
+      <select id="widthSel">
+        <option value="960">960 px</option>
+        <option value="1280" selected>1280 px</option>
+      </select>
+    </div>
+    <div class="row">
+      <button class="primary" onclick="requestSnapshot()">🖼 Сделать кадр</button>
+      <button id="streamToggle" onclick="toggleStream()">▶ Авто-поток</button>
+    </div>
+    <div class="screen">
+      <img id="screenImg" alt="Экран ПК" />
+      <span id="screenEmpty" style="font-size:12px; color:var(--muted);">Нажми «Сделать кадр» или «Авто-поток»</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="label">🔊 Звук и голос</p>
+    <div class="g3">
+      <button onclick="sendCmd('beep')">🔔 Сигнал</button>
+      <button onclick="sendCmd('siren')">🚨 Сирена</button>
+      <button onclick="sendCmd('keep_awake')">☕ Анти-сон</button>
+    </div>
+    <div class="row">
+      <input id="volVal" type="number" min="0" max="100" value="50" style="max-width:80px;" />
+      <button onclick="sendCmd('volume', { value: Number(volVal.value || 50) })">🔊 Громкость</button>
+    </div>
+    <div class="row">
+      <input id="sayText" type="text" placeholder="Озвучить текст на ПК..." />
+      <button class="primary" onclick="sendSay()">🗣 Озвучить</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="label">🖱 Тачпад, клавиши и окна</p>
+    <div class="pad" id="pad">Веди пальцем для сдвига курсора</div>
+    <div class="g4" style="margin-top:8px;">
+      <button onclick="sendCmd('click')">ЛКМ</button>
+      <button onclick="sendCmd('right_click')">ПКМ</button>
+      <button onclick="sendCmd('double_click')">2×КМ</button>
+      <button onclick="sendCmd('alt_tab')">Alt+Tab</button>
+    </div>
+    <div class="g4" style="margin-top:6px;">
+      <button onclick="sendCmd('enter')">Enter</button>
+      <button onclick="sendCmd('space')">Space</button>
+      <button onclick="sendCmd('esc')">Esc</button>
+      <button onclick="sendCmd('close_tab')">✖ Вкладка</button>
+    </div>
+    <div class="row">
+      <button onclick="sendCmd('min_all')">🔽 Свернуть все</button>
+      <button onclick="sendCmd('open_url', { url: 'https://youtube.com' })">▶ YouTube</button>
+    </div>
+    <div class="row">
+      <input id="typeText" type="text" placeholder="Напечатать на ПК..." />
+      <button onclick="sendType()">⌨️ Ввод</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="label">⚠️ Ошибка и питание</p>
+    <div class="row">
+      <input id="errTitle" type="text" value="Error" style="max-width:100px;" />
+      <input id="errMsg" type="text" value="Critical failure" />
+      <button onclick="sendCmd('fake_error', { title: errTitle.value, text: errMsg.value })">⚠️ Ошибка</button>
+    </div>
+    <div class="row">
+      <button class="danger" onclick="sendCmd('lock')">🔒 Заблокировать ПК</button>
+    </div>
+  </div>
+
+  <div class="status" id="status">Готово.</div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    const KEY = "chromen_cloud_server_url_v1";
+    const urlInput = document.getElementById("serverUrl");
+    const pill = document.getElementById("pcPill");
+    const statusEl = document.getElementById("status");
+    let pollTimer = null;
+
+    function setStatus(txt) { statusEl.textContent = txt; }
+    function getBase() { return (urlInput.value || "").trim().replace(/\/+$/, ""); }
+
+    function saveServer() {
+      const u = getBase();
+      try { localStorage.setItem(KEY, u); } catch (_) {}
+      setStatus(u ? "Сервер сохранён: " + u : "Адрес сервера очищен.");
+      if (u) checkStatus();
+    }
+
+    async function checkStatus() {
+      const base = getBase();
+      if (!base) return setStatus("Укажи HTTPS-адрес сервера.");
+      try {
+        const r = await fetch(base + "/health", { cache: "no-store" });
+        const d = await r.json();
+        if (d.pc_online) {
+          pill.textContent = "ПК: " + (d.pc_label || "онлайн");
+          pill.classList.add("online");
+          setStatus("ПК онлайн (" + (d.pc_label || "ПК") + ").");
+        } else {
+          pill.textContent = "ПК: оффлайн";
+          pill.classList.remove("online");
+          setStatus("Сервер отвечает, но агент на ПК не слал сигнал >15 сек.");
+        }
+      } catch (e) {
+        pill.textContent = "Сервер: ошибка";
+        pill.classList.remove("online");
+        setStatus("Ошибка запроса к серверу: " + e.message);
+      }
+    }
+
+    async function sendCmd(action, params = {}) {
+      const base = getBase();
+      if (!base) return setStatus("Сначала укажи адрес сервера.");
+      try {
+        const r = await fetch(base + "/cmd", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action, params }),
+        });
+        const d = await r.json();
+        setStatus(d.message || "Отправлено");
+      } catch (e) {
+        setStatus("Ошибка отправки: " + e.message);
+      }
+    }
+
+    function sendSay() {
+      const t = (document.getElementById("sayText").value || "").trim();
+      if (!t) return setStatus("Введи фразу.");
+      sendCmd("say", { text: t });
+    }
+
+    function sendType() {
+      const t = document.getElementById("typeText").value || "";
+      if (!t) return setStatus("Введи текст.");
+      sendCmd("type", { text: t });
+    }
+
+    async function loadLatestFrame() {
+      const base = getBase();
+      if (!base) return;
+      try {
+        const r = await fetch(base + "/frame?t=" + Date.now(), { cache: "no-store" });
+        if (!r.ok) return;
+        const blob = await r.blob();
+        const objUrl = URL.createObjectURL(blob);
+        const img = document.getElementById("screenImg");
+        const empty = document.getElementById("screenEmpty");
+        const prev = img.dataset.url;
+        img.src = objUrl;
+        img.dataset.url = objUrl;
+        img.style.display = "block";
+        empty.style.display = "none";
+        if (prev) setTimeout(() => URL.revokeObjectURL(prev), 1000);
+      } catch (_) {}
+    }
+
+    async function requestSnapshot() {
+      const w = Number(document.getElementById("widthSel").value || 1280);
+      await sendCmd("snap_frame", { width: w, quality: 65 });
+      setTimeout(loadLatestFrame, 900);
+    }
+
+    async function toggleStream() {
+      const btn = document.getElementById("streamToggle");
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+        btn.textContent = "▶ Авто-поток";
+        await sendCmd("stream_stop");
+        return;
+      }
+      const fps = Number(document.getElementById("fpsSel").value || 2);
+      const w = Number(document.getElementById("widthSel").value || 1280);
+      btn.textContent = "⏹ Стоп";
+      await sendCmd("stream_start", { fps, width: w });
+      const ms = Math.max(300, Math.round(1000 / fps));
+      pollTimer = setInterval(loadLatestFrame, ms);
+    }
+
+    const pad = document.getElementById("pad");
+    let lx = null, ly = null, ax = 0, ay = 0, lastT = 0;
+    pad.addEventListener("pointerdown", (e) => { lx = e.clientX; ly = e.clientY; pad.setPointerCapture(e.pointerId); });
+    pad.addEventListener("pointermove", (e) => {
+      if (lx === null || ly === null) return;
+      ax += Math.round((e.clientX - lx) * 1.6);
+      ay += Math.round((e.clientY - ly) * 1.6);
+      lx = e.clientX; ly = e.clientY;
+      const now = Date.now();
+      if ((Math.abs(ax) >= 8 || Math.abs(ay) >= 8) && now - lastT > 70) {
+        lastT = now;
+        const dx = ax, dy = ay; ax = 0; ay = 0;
+        sendCmd("move", { dx, dy });
+      }
+    });
+    pad.addEventListener("pointerup", () => { lx = null; ly = null; });
+
+    try {
+      const saved = localStorage.getItem(KEY);
+      if (saved) { urlInput.value = saved; checkStatus(); }
+    } catch (_) {}
+  </script>
+</body>
+</html>
